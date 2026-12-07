@@ -4,9 +4,11 @@ A local Python MCP server for Community Bridge. A case worker submits a request,
 
 ## Setup and run
 
-From the extracted project folder, use Python 3.12 and uv. The lockfile pins the MCP SDK, Pydantic and transitive dependencies. If `uv` is not on `PATH`, run `python -m pip install --user uv` and use `python -m uv` in place of `uv`.
+Use Python 3.12 and [uv](https://docs.astral.sh/uv/). The lockfile pins the MCP SDK, Pydantic and transitive dependencies. If `uv` is not on `PATH`, run `python -m pip install --user uv` and use `python -m uv` in place of `uv`.
 
 ```sh
+git clone https://github.com/priyajeetc-chelsea/bonterra-assistance.git
+cd bonterra-assistance
 uv sync --locked --python 3.12
 uv run --locked python -m assistance.seed --reset
 uv run --locked python -m unittest discover -v
@@ -15,11 +17,31 @@ uv run --locked python -m assistance.demo
 
 The reset command replaces fixtures and clears requests in the exercise database. Use a dedicated local file. The default is `assistance.sqlite3` in the current directory. Set `ASSISTANCE_DB` to the same absolute path for seeding and every server session to change it. The demo uses its own temporary database.
 
-An MCP client can launch the following command from the project folder. Set `ASSISTANCE_STAFF_ID` before launching each session.
+An MCP client launches one server session per staff identity. Set `ASSISTANCE_STAFF_ID` before each launch. From the project folder:
 
 ```sh
-ASSISTANCE_STAFF_ID=bridge-case_worker uv run --locked python -m assistance.server
+ASSISTANCE_STAFF_ID=bridge-case_worker uv run --locked python -m assistance.server        # macOS / Linux / Git Bash
+$env:ASSISTANCE_STAFF_ID="bridge-case_worker"; uv run --locked python -m assistance.server  # PowerShell
 ```
+
+For a client that reads an `mcpServers` configuration, replace the paths with absolute ones:
+
+```json
+{
+  "mcpServers": {
+    "assistance-case-worker": {
+      "command": "uv",
+      "args": ["run", "--locked", "--directory", "/path/to/bonterra-assistance", "python", "-m", "assistance.server"],
+      "env": {
+        "ASSISTANCE_STAFF_ID": "bridge-case_worker",
+        "ASSISTANCE_DB": "/path/to/bonterra-assistance/assistance.sqlite3"
+      }
+    }
+  }
+}
+```
+
+Add one entry per identity to switch roles, for example `assistance-manager` with `bridge-program_manager`.
 
 Fixture IDs are `bridge-case_worker`, `bridge-program_manager` and `bridge-finance` for Community Bridge. Use the `harbor-` prefix with the same role suffixes for Harbor Neighbors.
 
